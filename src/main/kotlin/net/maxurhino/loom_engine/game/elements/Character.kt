@@ -58,8 +58,6 @@ open class Character(charName: String, var isPlayer: Boolean) : AnimatedSprite()
 
     override fun setScale(scaleXY: Float) = setScale(scaleXY, scaleXY)
 
-    fun playAnim(name: String, force: Boolean) = playAnim(name, PlayAnimContext.NONE, force)
-
     @JvmOverloads
     fun playAnim(name: String, context: PlayAnimContext = PlayAnimContext.NONE, force: Boolean = true) {
         lastAnimContext = context
@@ -79,11 +77,24 @@ open class Character(charName: String, var isPlayer: Boolean) : AnimatedSprite()
 
     override fun update(delta: Float) {
         if (isPlayer) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.Z)) playAnim("singLEFT", PlayAnimContext.SING)
-            if (Gdx.input.isKeyJustPressed(Input.Keys.X)) playAnim("singDOWN", PlayAnimContext.SING)
-            if (Gdx.input.isKeyJustPressed(Input.Keys.M)) playAnim("singUP", PlayAnimContext.SING)
-            if (Gdx.input.isKeyJustPressed(Input.Keys.COMMA)) playAnim("singRIGHT", PlayAnimContext.SING)
-            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) playAnim("hey")
+            val directions = listOf(
+                "LEFT"  to Input.Keys.Z,
+                "DOWN"  to Input.Keys.X,
+                "UP"    to Input.Keys.M,
+                "RIGHT" to Input.Keys.COMMA
+            )
+            for ([dir, key] in directions) {
+                if (Gdx.input.isKeyJustPressed(key)) {
+                    if (Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)) {
+                        playAnim("sing${dir}miss", PlayAnimContext.MISS)
+                    } else {
+                        playAnim("sing$dir", PlayAnimContext.SING)
+                    }
+                }
+            }
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE     )) playAnim("hey"   )
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SHIFT_LEFT)) playAnim("cheer" )
+            if (Gdx.input.isKeyJustPressed(Input.Keys.R         )) playAnim("scared")
         }
 
         super.update(delta)

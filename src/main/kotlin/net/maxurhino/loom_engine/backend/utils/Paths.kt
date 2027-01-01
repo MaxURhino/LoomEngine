@@ -5,12 +5,16 @@ import net.maxurhino.loom_engine.Main
 import java.nio.file.Path
 
 object Paths {
+    private var useFakeResource = true
+
     @JvmStatic
     fun getPath(path: String): Path {
-        val url = Main::class.java.getResource(
-            if (path.startsWith('/')) path else "/$path"
-        )
-        if (url == null) throw NullPointerException("Path \"$path\" doesn't exist in the resources.")
+        val expandedPath = if (path.startsWith('/')) path else "/$path"
+        if (useFakeResource) {
+            return Path.of(".idea/resources-backup/resources$expandedPath")
+        }
+        val url = Main::class.java.getResource(expandedPath)
+            ?: throw NullPointerException("Path \"$path\" doesn't exist in the resources.")
         try {
             return Path.of(url.toURI())
         } catch (e: Exception) {
