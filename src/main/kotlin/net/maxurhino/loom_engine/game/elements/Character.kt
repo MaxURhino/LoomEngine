@@ -10,19 +10,19 @@ import net.maxurhino.loom_engine.backend.utils.Paths
 import net.maxurhino.loom_engine.backend.utils.enums.PlayAnimContext
 import org.joml.Vector2f
 
-open class Character(charName: String, var isPlayer: Boolean) : AnimatedSprite() {
-    protected val characterData: JsonValue
-    protected val offsets: Vector2f
-    protected val cameraOffsets: Vector2f
-    protected val charScale: Float
-    protected val flipX: Boolean
+open class Character(charName: String, var isPlayer: Boolean = false) : AnimatedSprite() {
+    val characterData: JsonValue
+    val offsets: Vector2f
+    val cameraOffsets: Vector2f
+    val charScale: Float
+    val flipX: Boolean
 
     // Not named scaleX/scaleY, which would clash with Sprite's getters
     protected var baseScaleX = 1f
     protected var baseScaleY = 1f
 
     // Must be declared above init, because init calls dance()
-    protected var lastAnimContext = PlayAnimContext.NONE
+    var lastAnimContext = PlayAnimContext.NONE
 
     init {
         val path = Paths.json("gameplay/characters/$charName/$charName")

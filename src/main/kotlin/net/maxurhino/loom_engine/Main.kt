@@ -4,19 +4,17 @@ import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import com.badlogic.gdx.utils.Scaling
-import com.badlogic.gdx.utils.viewport.ScalingViewport
-import net.maxurhino.loom_engine.backend.utils.Flags
+import com.badlogic.gdx.utils.viewport.ScreenViewport
 import net.maxurhino.loom_engine.game.PlayState
 
 class Main : Game() {
-    private val infoViewport = ScalingViewport(Scaling.contain, Flags.GAME_WIDTH.toFloat(), Flags.GAME_HEIGHT.toFloat())
+    private val infoViewport = ScreenViewport()
     lateinit var batch: SpriteBatch
     lateinit var font: BitmapFont
 
     override fun create() {
-        this.batch = SpriteBatch()
-        this.font = BitmapFont()
+        batch = SpriteBatch()
+        font = BitmapFont()
         setScreen(PlayState(this))
     }
 
@@ -26,8 +24,7 @@ class Main : Game() {
 
     override fun resize(width: Int, height: Int) {
         super.resize(width, height)
-
-        infoViewport.update(width, height)
+        infoViewport.update(width, height, true)
     }
 
     override fun render() {
@@ -37,13 +34,13 @@ class Main : Game() {
         batch.projectionMatrix = infoViewport.camera.combined
 
         batch.begin()
-        font.draw(batch, "FPS ${Gdx.graphics.framesPerSecond}", 10f, Flags.GAME_HEIGHT - 10f)
+        font.draw(batch, "FPS ${Gdx.graphics.framesPerSecond}", 10f, infoViewport.worldHeight - 10f)
         batch.end()
     }
 
     override fun dispose() {
         super.dispose()
-        if (screen != null) screen.dispose()
+        screen?.dispose()
         batch.dispose()
         font.dispose()
     }

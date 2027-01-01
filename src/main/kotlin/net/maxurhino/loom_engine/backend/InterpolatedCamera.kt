@@ -1,4 +1,4 @@
-package net.maxurhino.loom_engine.backend.utils
+package net.maxurhino.loom_engine.backend
 
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.g2d.Batch

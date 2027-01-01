@@ -3,20 +3,31 @@ package net.maxurhino.loom_engine.backend.animation
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.Sprite
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.Disposable
 import net.maxurhino.loom_engine.backend.animation.AnimatedSprite.Animation.AnimData
-import net.maxurhino.loom_engine.backend.animation.atlases.Atlas
-import net.maxurhino.loom_engine.backend.utils.InterpolatedCamera
+import net.maxurhino.loom_engine.backend.InterpolatedCamera
+import net.maxurhino.loom_engine.backend.animation.atlases.SparrowAtlas
+import net.maxurhino.loom_engine.backend.utils.Paths
 import org.joml.Vector2f
+import java.nio.file.Path
 import java.util.*
 
 open class AnimatedSprite : Sprite(), Disposable {
     var animation: Animation
     var name: String? = null
 
+    var position: Vector2
+        get() = Vector2(x, y)
+        set(value) = setPosition(value.x, value.y)
+
     override fun setScale(scaleXY: Float) {
         super.setScale(scaleXY)
         animation.atlas!!.setScale(scaleXY)
+    }
+
+    fun setPositionIY(x: Float, y: Float) {
+        setPosition(x, -y)
     }
 
     override fun setScale(scaleX: Float, scaleY: Float) {
@@ -30,16 +41,19 @@ open class AnimatedSprite : Sprite(), Disposable {
     }
 
     val scrollFactor: Vector2f = Vector2f(1f, 1f)
+    var zIndex: Int = 0
 
     init {
         this.animation = Animation()
     }
 
-    fun draw(batch: Batch, camera: InterpolatedCamera) {
-        if (animation.atlas == null || animation.curAnim == null) return
+    fun draw(batch: Batch, camera: InterpolatedCamera, additionalPos: Vector2 = Vector2()) {
+        val atlas = animation.atlas ?: return
+        val isImage = atlas is SparrowAtlas && atlas.isImage
+        if (!isImage && animation.curAnim == null) return
 
-        var x = getX()
-        var y = getY()
+        var x = x + additionalPos.x
+        var y = y + additionalPos.y
 
         if (!scrollFactor.equals(1f, 1f)) {
             x += (camera.position.x - camera.initialWidth / 2) * (1 - scrollFactor.x)
@@ -49,7 +63,26 @@ open class AnimatedSprite : Sprite(), Disposable {
         drawAt(batch, x, y)
     }
 
+    fun loadGraphic(path: Path) {
+        this.animation.atlas = SparrowAtlas(Paths.toHandle(path))
+    }
+
+    private val currentPrefix: String?
+        get() = animation.animations[animation.curAnim]?.frames?.prefix
+
+    override fun getWidth(): Float =
+        animation.atlas?.width(currentPrefix) ?: super.getWidth()
+
+    override fun getHeight(): Float =
+        animation.atlas?.height(currentPrefix) ?: super.getHeight()
+
     protected open fun drawAt(batch: Batch, x: Float, y: Float) {
+        val atlas = animation.atlas
+        if (atlas is SparrowAtlas && atlas.isImage) {
+            atlas.drawFrame(batch, "", 0, x, y)
+            return
+        }
+
         val a: AnimData = animation.animations[animation.curAnim]!!
         animation.atlas!!.draw(
             batch, a.frames!!.prefix!!, a.frames.indices,

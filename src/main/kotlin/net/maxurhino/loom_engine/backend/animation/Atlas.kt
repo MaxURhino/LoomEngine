@@ -1,9 +1,11 @@
-package net.maxurhino.loom_engine.backend.animation.atlases
+package net.maxurhino.loom_engine.backend.animation
 
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.XmlReader
+import net.maxurhino.loom_engine.backend.animation.atlases.*
+import net.maxurhino.loom_engine.backend.utils.Flags
 import kotlin.math.*
 
 abstract class Atlas(file: FileHandle) : Disposable {
@@ -21,6 +23,9 @@ abstract class Atlas(file: FileHandle) : Disposable {
         this.scaleX = scaleX
         this.scaleY = scaleY
     }
+
+    open fun width(prefix: String?): Float = 0f
+    open fun height(prefix: String?): Float = 0f
 
     object Detector {
         enum class Type { SPARROW, ANIMATE, UNKNOWN }
@@ -53,6 +58,8 @@ abstract class Atlas(file: FileHandle) : Disposable {
 
         private fun isSparrow(xml: FileHandle): Boolean {
             if (!xml.exists() || xml.isDirectory) return false
+
+            if (xml.extension().lowercase() in Flags.IMAGE_EXTENSIONS) return true
 
             try {
                 val root = XmlReader().parse(xml.readString("UTF-8").replace("\uFEFF", ""))

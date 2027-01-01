@@ -4,9 +4,11 @@ import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.utils.XmlReader
+import net.maxurhino.loom_engine.backend.animation.Atlas
+import net.maxurhino.loom_engine.backend.utils.Flags
 
 /** A Sparrow / Starling XML sprite sheet, as used by Friday Night Funkin'. */
-class SparrowAtlas(xml: FileHandle) : Atlas(xml) {
+class SparrowAtlas(file: FileHandle) : Atlas(file) {
     /** frameX and frameY are zero or negative on trimmed frames. */
     data class Frame(
         val name: String, val x: Int, val y: Int, val width: Int, val height: Int,
@@ -17,39 +19,64 @@ class SparrowAtlas(xml: FileHandle) : Atlas(xml) {
     private val frames = LinkedHashMap<String, Frame>()
     private val animations = HashMap<String, List<Frame>>()
 
+    private fun sizeFrame(prefix: String?): Frame? =
+        image ?: prefix?.let { animation(it).first() } ?: frames.values.firstOrNull()
+
+    override fun width(prefix: String?): Float = sizeFrame(prefix)?.frameWidth?.toFloat() ?: 0f
+
+    override fun height(prefix: String?): Float = sizeFrame(prefix)?.frameHeight?.toFloat() ?: 0f
+
+    /** The whole picture, or null if this is an XML atlas. */
+    private val image: Frame?
+
+    val isImage: Boolean get() = image != null
+
     init {
-        // Strip the byte order mark some exporters add
-        val root = XmlReader().parse(xml.readString("UTF-8").replace("\uFEFF", ""))
+        if (file.extension().lowercase() in Flags.IMAGE_EXTENSIONS) {
+            texture = Texture(file)
+            val w = texture.width
+            val h = texture.height
+            image = Frame(file.nameWithoutExtension(), 0, 0, w, h, 0, 0, w, h, false)
+        } else {
+            image = null
 
-        texture = Texture(xml.sibling(root.getAttribute("imagePath")))
-        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+            // Strip the byte order mark some exporters add
+            val root = XmlReader().parse(file.readString("UTF-8").replace("\uFEFF", ""))
+            texture = Texture(file.sibling(root.getAttribute("imagePath")))
 
-        for (e in root.getChildrenByName("SubTexture")) {
-            val name = e.getAttribute("name")
-            val width = e.getIntAttribute("width")
-            val height = e.getIntAttribute("height")
-            val rotated = e.getBooleanAttribute("rotated", false)
+            for (e in root.getChildrenByName("SubTexture")) {
+                val name = e.getAttribute("name")
+                val width = e.getIntAttribute("width")
+                val height = e.getIntAttribute("height")
+                val rotated = e.getBooleanAttribute("rotated", false)
 
-            frames[name] = Frame(
-                name,
-                e.getIntAttribute("x"), e.getIntAttribute("y"), width, height,
-                e.getIntAttribute("frameX", 0), e.getIntAttribute("frameY", 0),
-                e.getIntAttribute("frameWidth", if (rotated) height else width),
-                e.getIntAttribute("frameHeight", if (rotated) width else height),
-                rotated
-            )
+                frames[name] = Frame(
+                    name,
+                    e.getIntAttribute("x"), e.getIntAttribute("y"), width, height,
+                    e.getIntAttribute("frameX", 0), e.getIntAttribute("frameY", 0),
+                    e.getIntAttribute("frameWidth", if (rotated) height else width),
+                    e.getIntAttribute("frameHeight", if (rotated) width else height),
+                    rotated
+                )
+            }
         }
+
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
     /** All frames named prefix + number, in order. For example "BF idle dance". */
-    fun animation(prefix: String): List<Frame> = animations.getOrPut(prefix) {
-        val number = Regex("\\d{1,9}")
-        val found = frames.values
-            .filter { it.name.startsWith(prefix) && number.matches(it.name.substring(prefix.length)) }
-            .sortedBy { it.name.substring(prefix.length).toInt() }
+    fun animation(prefix: String): List<Frame> {
+        if (image != null) return emptyList()
 
-        require(found.isNotEmpty()) { "No animation: $prefix" }
-        found
+        return animations.getOrPut(prefix) {
+            val number = Regex("\\d{1,9}")
+            val found = frames.values
+                .filter { it.name.startsWith(prefix) && number.matches(it.name.substring(prefix.length)) }
+                .sortedBy { it.name.substring(prefix.length).toInt() }
+
+            require(found.isNotEmpty()) { "No animation: $prefix" }
+            found
+        }
     }
 
     override fun length(animThing: String): Int = animation(animThing).size
@@ -57,7 +84,7 @@ class SparrowAtlas(xml: FileHandle) : Atlas(xml) {
     override fun frameRate(): Float = 30f
 
     override fun drawFrame(batch: Batch, animThing: String, frame: Int, x: Float, y: Float) {
-        draw(batch, animation(animThing)[frame], x, y)
+        draw(batch, image ?: animation(animThing)[frame], x, y)
     }
 
     /** (x, y) is the top-left corner of the untrimmed frame, in y-up coordinates. */

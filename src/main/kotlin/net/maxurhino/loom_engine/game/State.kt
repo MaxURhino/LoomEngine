@@ -8,10 +8,11 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.utils.viewport.FitViewport
 import net.maxurhino.loom_engine.Main
 import net.maxurhino.loom_engine.backend.utils.Flags
-import net.maxurhino.loom_engine.backend.utils.InterpolatedCamera
+import net.maxurhino.loom_engine.backend.InterpolatedCamera
 import net.maxurhino.loom_engine.backend.utils.addAllListOf
+import net.maxurhino.loom_engine.backend.utils.interfaces.Updatable
 
-abstract class State : ScreenAdapter {
+abstract class State : ScreenAdapter, Updatable {
     @JvmField protected var viewport = FitViewport(Flags.GAME_WIDTH.toFloat(), Flags.GAME_HEIGHT.toFloat())
     @JvmField protected val font: BitmapFont
 
@@ -45,7 +46,7 @@ abstract class State : ScreenAdapter {
     }
 
 
-    open fun update(delta: Float) = cameras.forEach { it.update(delta) }
+    override fun update(delta: Float) = cameras.forEach { it.update(delta) }
 
     override fun dispose() {
         super.dispose()

@@ -4,8 +4,12 @@ import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Affine2
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.JsonReader
 import com.badlogic.gdx.utils.JsonValue
+import net.maxurhino.loom_engine.backend.animation.Atlas
+
 //import java.util.Collections
 
 /** Renders an Adobe Animate texture atlas folder (Animation.json + spritemap*.json/png). */
@@ -73,7 +77,7 @@ class AnimateAtlas(folder: FileHandle) : Atlas(folder) {
         (val timeline, val start) = find(animThing)
         // Animate is y-down, so flip once at the root
         val world = Affine2().setToTranslation(x, y).scale(scaleX, -scaleY)
-        drawTimeline(batch, timeline, start + frame, world, 0)
+        forEachPiece(timeline, start + frame, world, 0) { piece, matrix -> drawPiece(batch, piece, matrix) }
     }
 
     /** Looks for a frame label first, then a symbol. Null means the whole main timeline. */
@@ -86,10 +90,37 @@ class AnimateAtlas(folder: FileHandle) : Atlas(folder) {
         throw IllegalArgumentException("Unknown label or symbol: $name")
     }
 
-    private fun drawTimeline(batch: Batch, timeline: Timeline, frame: Int, parent: Affine2, depth: Int) {
+    private val sizes = HashMap<String?, Vector2>()
+
+    private fun size(name: String?): Vector2 = sizes.getOrPut(name) {
+        (val timeline, val start) = find(name)
+        val box = BoundingBox().inf()
+        val point = Vector2()
+
+        forEachPiece(timeline, start, Affine2(), 0) { (val w1 = w, val h1 = h, val rotated), m ->
+            val w = (if (rotated) h1 else w1).toFloat()
+            val h = (if (rotated) w1 else h1).toFloat()
+
+            for (i in 0 until 4) {
+                m.applyTo(point.set(if (i >= 2) w else 0f, if (i == 1 || i == 2) h else 0f))
+                box.ext(point.x, point.y, 0f)
+            }
+        }
+
+        if (box.isValid) Vector2(box.width, box.height) else Vector2()
+    }
+
+    override fun width(prefix: String?): Float = size(prefix).x
+
+    override fun height(prefix: String?): Float = size(prefix).y
+
+    private fun forEachPiece(
+        timeline: Timeline, frame: Int, parent: Affine2, depth: Int,
+        action: (Piece, Affine2) -> Unit
+    ) {
         if (depth > MAX_DEPTH) return
 
-        // The first layer is the top one, so draw from last to first
+        // The first layer is the top one, so go from last to first
         for (i in timeline.layers.indices.reversed()) {
             (val start, val elements) = timeline.layers[i].firstOrNull { (val start, val duration) -> frame >= start && frame < start + duration }
                 ?: continue
@@ -98,15 +129,14 @@ class AnimateAtlas(folder: FileHandle) : Atlas(folder) {
                 val world = Affine2(parent).mul(e.matrix)
 
                 if (e.symbol == null) {
-                    drawPiece(batch, e.piece!!, world)
+                    action(e.piece!!, world)
                     continue
                 }
 
                 val child = symbols[e.symbol]
                 if (child == null || child.length == 0) continue
 
-                val childFrame = childFrame(e, frame - start, child.length)
-                drawTimeline(batch, child, childFrame, world, depth + 1)
+                forEachPiece(child, childFrame(e, frame - start, child.length), world, depth + 1, action)
             }
         }
     }

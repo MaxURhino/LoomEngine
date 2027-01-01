@@ -4,28 +4,27 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import net.maxurhino.loom_engine.Main
 import net.maxurhino.loom_engine.backend.utils.Flags
-import net.maxurhino.loom_engine.backend.utils.InterpolatedCamera
-import net.maxurhino.loom_engine.game.elements.Character
+import net.maxurhino.loom_engine.backend.InterpolatedCamera
+import net.maxurhino.loom_engine.game.elements.Stage
+
+import net.maxurhino.loom_engine.backend.utils.extensions.*
 
 class PlayState(game: Main) : State(game) {
-    private val characters = arrayListOf<Character>()
+    val camGame: InterpolatedCamera = InterpolatedCamera(Flags.GAME_WIDTH, Flags.GAME_HEIGHT)
+    val camHUD: InterpolatedCamera = InterpolatedCamera(Flags.GAME_WIDTH, Flags.GAME_HEIGHT)
 
-    private val camGame: InterpolatedCamera
-    private val camHUD: InterpolatedCamera
+    val stage: Stage = Stage()
 
     init {
-        val bf = Character("bf", true)
-        bf.setPosition(Flags.GAME_WIDTH / 2f, Flags.GAME_HEIGHT / 2f)
-        characters.add(bf)
-
-        this.camGame = InterpolatedCamera(Flags.GAME_WIDTH, Flags.GAME_HEIGHT)
-        this.camHUD  = InterpolatedCamera(Flags.GAME_WIDTH, Flags.GAME_HEIGHT)
-
         this.centerCam = false
 
         this.cameras.addAll(this.camGame, this.camHUD)
 
-        this.camGame.zoomLevel = 0.75f
+        this.camGame.position.set(
+            this.stage.characters[0].position + this.stage.characters[0].cameraOffsets.invertY().toGdx(),
+            0f
+        )
+        this.camGame.zoomLevel = 1.1f
         this.camGame.snapToTarget()
     }
 
@@ -37,18 +36,14 @@ class PlayState(game: Main) : State(game) {
 
         super.update(delta)
 
-        for (c in characters) {
-            c.update(delta)
-        }
+        this.stage.update(delta)
     }
 
     override fun render(delta: Float) {
         super.render(delta)
 
         camGame.draw(batch) {
-            for (c in characters) {
-                c.draw(batch, camGame)
-            }
+            this.stage.draw(batch, camGame)
         }
 
         camHUD.draw(batch) {}
@@ -57,8 +52,6 @@ class PlayState(game: Main) : State(game) {
     override fun dispose() {
         super.dispose()
 
-        for (c in characters) {
-            c.dispose()
-        }
+        this.stage.dispose()
     }
 }
