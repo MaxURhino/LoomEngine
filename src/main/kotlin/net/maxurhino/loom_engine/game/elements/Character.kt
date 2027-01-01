@@ -66,8 +66,8 @@ open class Character(charName: String, var isPlayer: Boolean) : AnimatedSprite()
 
     private fun loadAnimations() {
         for (json in characterData.get("animations")) {
-            val anim = AnimationData.load(json)
-            animation.addByPrefix(anim.name, anim.prefix, anim.fps, anim.looped, anim.offsets)
+            (val name1 = name, val prefix, val fps, val offsets1 = offsets, val looped) = AnimationData.load(json)
+            animation.addByPrefix(name1, prefix, fps, looped, offsets1)
         }
     }
 
